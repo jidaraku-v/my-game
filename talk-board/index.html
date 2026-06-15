@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>トークテーマボード</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --accent:#ffb02e;
+  --panel-bg:#11151f;
+  --panel-bg2:#171c29;
+  --panel-line:rgba(255,255,255,.10);
+  --txt:#eef1f6;
+  --txt-dim:#9aa3b5;
+  --maru:'Zen Maru Gothic','Rounded Mplus 1c','Hiragino Maru Gothic ProN','Yu Gothic',sans-serif;
+  --shadow-txt:0 2px 8px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9);
+  --appbar-h:54px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{
+  font-family:var(--maru);background:#05070d;color:var(--txt);
+  height:100vh;overflow:hidden;font-size:16px;display:flex;flex-direction:column;
+}
+
+/* ===== 上部ツールバー（操作用・配信に映さない） ===== */
+#appbar{
+  height:var(--appbar-h);flex:0 0 var(--appbar-h);display:flex;align-items:center;gap:14px;
+  padding:0 16px;background:#0c0f17;border-bottom:1px solid var(--panel-line);
+}
+#appbar .title{font-size:15px;font-weight:900;color:var(--accent);letter-spacing:.04em;white-space:nowrap;}
+#modeSwitch{display:flex;gap:8px;}
+#modeSwitch .mbtn{
+  background:#222838;color:var(--txt);border:1px solid var(--panel-line);border-radius:8px;
+  padding:8px 16px;font-family:var(--maru);font-weight:700;font-size:14px;cursor:pointer;transition:.12s;
+}
+#modeSwitch .mbtn:hover{border-color:var(--accent);}
+#modeSwitch .mbtn.on{background:var(--accent);color:#1a1206;border-color:var(--accent);}
+#appbar .spacer{flex:1;}
+#appbar .obsnote{font-size:11px;color:var(--txt-dim);white-space:nowrap;}
+
+/* ===== 本体（左パネル＋ステージ） ===== */
+#main{flex:1;display:flex;min-height:0;}
+
+/* 左：操作パネル */
+#panel{
+  width:300px;flex:0 0 300px;height:100%;overflow-y:auto;display:flex;flex-direction:column;
+  background:var(--panel-bg);border-right:1px solid var(--panel-line);padding:14px 14px 60px;
+}
+#panel .hint{font-size:11px;color:var(--txt-dim);margin-bottom:12px;line-height:1.5;}
+.sec{background:var(--panel-bg2);border:1px solid var(--panel-line);border-radius:8px;padding:10px;margin-bottom:12px;}
+.sec h2{font-size:12px;font-weight:700;color:var(--txt-dim);letter-spacing:.06em;margin-bottom:8px;text-transform:uppercase;}
+.sec.activeMode{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;}
+.sec.activeMode h2{color:var(--accent);}
+label.fld{display:block;font-size:12px;color:var(--txt-dim);margin:6px 0 3px;}
+input[type=text],textarea{
+  width:100%;background:#0c0f17;border:1px solid var(--panel-line);border-radius:6px;
+  color:var(--txt);font-family:var(--maru);font-size:14px;padding:8px;outline:none;
+}
+input[type=text]:focus,textarea:focus{border-color:var(--accent);}
+textarea{resize:vertical;min-height:90px;line-height:1.5;}
+textarea.tall{min-height:150px;}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  background:#222838;color:var(--txt);border:1px solid var(--panel-line);border-radius:6px;
+  padding:8px 10px;font-family:var(--maru);font-weight:700;font-size:13px;cursor:pointer;transition:.12s;width:100%;margin-top:6px;
+}
+.btn:hover{border-color:var(--accent);}
+.btn.accent{background:var(--accent);color:#1a1206;border-color:var(--accent);}
+.btn.accent:hover{filter:brightness(1.08);}
+.btn.sm{width:auto;padding:6px 10px;font-size:12px;margin-top:0;}
+.row{display:flex;gap:6px;}
+.row .btn{margin-top:6px;}
+.check{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--txt-dim);margin-top:8px;cursor:pointer;}
+.check input{width:15px;height:15px;accent-color:var(--accent);}
+
+#presetList{margin-top:8px;max-height:260px;overflow-y:auto;}
+.preset{display:flex;align-items:center;gap:6px;background:#0c0f17;border:1px solid var(--panel-line);border-radius:6px;padding:6px 8px;margin-bottom:5px;}
+.preset .ptxt{flex:1;font-size:13px;cursor:pointer;line-height:1.35;word-break:break-word;}
+.preset .ptxt:hover{color:var(--accent);}
+.preset.done .ptxt{opacity:.5;text-decoration:line-through;}
+.preset .pdone{flex:0 0 auto;background:#222838;border:1px solid var(--panel-line);color:var(--txt-dim);font-family:var(--maru);font-weight:700;font-size:11px;border-radius:5px;padding:3px 7px;cursor:pointer;line-height:1;}
+.preset .pdone.on{background:#2e7d4f;border-color:#2e7d4f;color:#eafff2;}
+.preset .del{flex:0 0 auto;background:none;border:none;color:var(--txt-dim);font-size:16px;cursor:pointer;line-height:1;padding:2px 4px;}
+.preset .del:hover{color:#ff6b6b;}
+.empty{font-size:12px;color:var(--txt-dim);font-style:italic;padding:4px 2px;}
+
+.palette{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.swatch{width:26px;height:26px;border-radius:6px;cursor:pointer;border:2px solid transparent;}
+.swatch.on{border-color:#fff;}
+
+/* 背景色ピッカー */
+.colorrow{display:flex;align-items:center;gap:8px;margin-top:8px;}
+.colorrow span{font-size:12px;color:var(--txt-dim);flex:1;}
+input[type=color]{width:42px;height:30px;border:1px solid var(--panel-line);border-radius:6px;background:#0c0f17;cursor:pointer;padding:2px;}
+
+.axinputs label.fld{margin-top:6px;}
+
+/* ===== 右：ステージ ===== */
+#stage{flex:1;position:relative;height:100%;overflow:hidden;}
+
+/* 最初に（導入・あらすじ） */
+#introLayer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:3.5vw;}
+#introBox{max-width:1100px;width:100%;max-height:90%;display:flex;flex-direction:column;gap:16px;
+  background:rgba(0,0,0,.30);border:1px solid var(--panel-line);border-radius:18px;padding:32px 42px;}
+#introTitle{font-weight:900;font-size:clamp(28px,4vw,54px);color:var(--accent);text-shadow:var(--shadow-txt);line-height:1.22;word-break:break-word;}
+#introBody{font-size:clamp(18px,2vw,30px);line-height:1.7;white-space:pre-wrap;overflow-y:auto;word-break:break-word;text-shadow:0 1px 4px rgba(0,0,0,.6);}
+
+#topicCenter{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:5vw;text-align:center;}
+#topicCenter .t{font-weight:900;font-size:clamp(34px,6vw,86px);line-height:1.25;text-shadow:var(--shadow-txt);word-break:break-word;}
+#doneStamp{position:absolute;top:13%;right:9%;display:none;transform:rotate(-14deg);
+  border:5px solid #ff5d5d;color:#ff5d5d;font-weight:900;font-size:clamp(26px,4vw,54px);
+  padding:4px 22px;border-radius:12px;opacity:.92;}
+
+/* テーマのリール（テーマページ左側に縦並び・クリックで隠せる） */
+#reel{position:absolute;left:0;top:0;bottom:0;width:320px;max-width:42%;display:none;flex-direction:column;gap:8px;
+  padding:14px 14px;background:linear-gradient(90deg,rgba(0,0,0,.55),rgba(0,0,0,.12));}
+#reelTop{display:flex;align-items:center;gap:10px;}
+#reelCount{font-size:17px;font-weight:700;text-shadow:var(--shadow-txt);}
+#reelTop .spc{flex:1;}
+#reelToggle{background:rgba(0,0,0,.5);border:1px solid var(--panel-line);color:var(--txt);font-family:var(--maru);
+  font-weight:700;font-size:13px;border-radius:8px;padding:6px 11px;cursor:pointer;white-space:nowrap;}
+#reelToggle:hover{border-color:var(--accent);color:var(--accent);}
+#reelNav{display:flex;align-items:center;gap:8px;}
+.reelArrow{width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.5);border:1px solid var(--panel-line);
+  color:var(--txt);font-size:24px;line-height:1;cursor:pointer;font-family:var(--maru);}
+.reelArrow:hover{border-color:var(--accent);color:var(--accent);}
+.reelDone{flex:1;background:rgba(0,0,0,.5);border:1px solid var(--panel-line);color:var(--txt);font-family:var(--maru);
+  font-weight:700;font-size:14px;border-radius:8px;padding:9px 10px;cursor:pointer;white-space:nowrap;}
+.reelDone.on{background:#2e7d4f;border-color:#2e7d4f;color:#eafff2;}
+#reelStrip{display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1;padding-right:4px;}
+.reelItem{flex:0 0 auto;background:rgba(0,0,0,.5);border:1px solid var(--panel-line);
+  border-radius:8px;padding:9px 14px;font-size:18px;font-weight:700;cursor:pointer;line-height:1.3;
+  word-break:break-word;text-shadow:0 1px 3px rgba(0,0,0,.6);}
+.reelItem:hover{border-color:var(--accent);}
+.reelItem.cur{border-color:var(--accent);color:var(--accent);background:rgba(255,176,46,.16);}
+.reelItem.done{opacity:.5;text-decoration:line-through;}
+#reelStrip::-webkit-scrollbar{width:7px;}
+#reelStrip::-webkit-scrollbar-thumb{background:#2a3142;border-radius:4px;}
+/* 隠したときに再表示するタブ */
+#reelShow{position:absolute;left:0;top:50%;transform:translateY(-50%);display:none;
+  background:rgba(0,0,0,.55);border:1px solid var(--panel-line);border-left:none;color:var(--txt);
+  font-family:var(--maru);font-weight:700;font-size:14px;padding:14px 10px;border-radius:0 10px 10px 0;
+  cursor:pointer;writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.1em;}
+#reelShow:hover{border-color:var(--accent);color:var(--accent);}
+
+/* 上部バー：約2倍に拡大 */
+#topicBar{
+  position:absolute;top:0;left:0;right:0;min-height:112px;display:flex;align-items:center;justify-content:center;
+  padding:10px 28px;text-align:center;border-bottom:1px solid rgba(255,255,255,.08);
+  background:linear-gradient(180deg,rgba(0,0,0,.38),rgba(0,0,0,0));
+}
+#topicBar .t{font-weight:900;font-size:clamp(40px,5.2vw,68px);text-shadow:var(--shadow-txt);line-height:1.18;word-break:break-word;}
+.accent{color:var(--accent);}
+.placeholder{color:var(--txt-dim);opacity:.55;}
+
+#plane{position:absolute;left:0;right:0;bottom:0;top:112px;}
+.layer{position:absolute;inset:0;}
+.layer.hidden{display:none;}
+
+/* チップ共通 */
+.chip{
+  position:absolute;transform:translate(-50%,-50%);min-width:96px;max-width:340px;
+  padding:12px 26px 14px 14px;border-radius:10px;font-weight:700;font-size:21px;line-height:1.3;color:#1a1206;
+  box-shadow:0 6px 18px rgba(0,0,0,.45);cursor:grab;user-select:none;border:1px solid rgba(0,0,0,.12);
+  word-break:break-word;white-space:pre-wrap;touch-action:none;
+}
+.chip.dragging{cursor:grabbing;box-shadow:0 10px 28px rgba(0,0,0,.6);z-index:50;}
+.chip.editing{outline:2px solid var(--accent);cursor:text;max-width:520px;}
+.chip .x{position:absolute;top:2px;right:4px;font-size:15px;color:rgba(0,0,0,.45);cursor:pointer;line-height:1;padding:2px 4px;font-weight:900;}
+.chip .x:hover{color:#b00;}
+.chip .rsz{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;}
+.chip .rsz::after{content:"";position:absolute;right:3px;bottom:3px;width:0;height:0;border-style:solid;border-width:0 0 11px 11px;border-color:transparent transparent rgba(0,0,0,.4) transparent;}
+.chip.editing .rsz{display:none;}
+.chip.node{border:2px solid rgba(0,0,0,.25);}
+.chip.node.sel{box-shadow:0 0 0 3px var(--accent),0 6px 18px rgba(0,0,0,.5);}
+.chip.node.arrowfrom{box-shadow:0 0 0 3px #4fd1ff,0 6px 18px rgba(0,0,0,.5);}
+.chip.item{background:var(--accent);color:#1a1206;}
+
+/* SVG（関係図・軸 共通の重なり順） */
+#relSvg,#axisSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.edgeLabel{
+  position:absolute;transform:translate(-50%,-50%);background:#1a2236;border:1px solid var(--accent);
+  color:var(--accent);font-weight:700;font-size:16px;padding:3px 9px 3px 9px;border-radius:14px;
+  white-space:nowrap;pointer-events:auto;cursor:pointer;user-select:none;
+}
+.edgeLabel.sel{box-shadow:0 0 0 2px #fff;}
+.edgeLabel.editing{outline:2px solid var(--accent);cursor:text;}
+.edgeLabel .x{margin-left:6px;color:var(--txt-dim);font-weight:900;}
+.edgeLabel .x:hover{color:#ff6b6b;}
+.relMode-on{outline:2px dashed rgba(255,176,46,.4);outline-offset:-4px;}
+
+#axisSvg line{stroke:rgba(255,255,255,.35);stroke-width:2;stroke-dasharray:10 8;}
+.axLabel{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(18px,2vw,30px);color:#fff;text-shadow:var(--shadow-txt);pointer-events:none;white-space:nowrap;}
+
+#panel::-webkit-scrollbar,#presetList::-webkit-scrollbar{width:8px;}
+#panel::-webkit-scrollbar-thumb,#presetList::-webkit-scrollbar-thumb{background:#2a3142;border-radius:4px;}
+</style>
+</head>
+<body>
+
+<!-- ===== 上部ツールバー ===== -->
+<header id="appbar">
+  <div class="title">トークテーマボード</div>
+  <div id="modeSwitch">
+    <button class="mbtn" data-mode="intro">最初に</button>
+    <button class="mbtn" data-mode="topic">テーマのみ</button>
+    <button class="mbtn" data-mode="memo">メモ</button>
+    <button class="mbtn" data-mode="relation">関係図</button>
+    <button class="mbtn" data-mode="ranking">ランキング</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="obsnote">OBSは下のステージ枠だけをクロップ（この上部バー・左パネルは映さない）</div>
+</header>
+
+<div id="main">
+  <!-- 左：操作パネル -->
+  <aside id="panel">
+    <div class="hint">左パネルと上部バーは配信に映りません。右のステージ枠だけをOBSでクロップしてください。現在のモードの操作が先頭に表示されます。</div>
+
+    <!-- 最初に -->
+    <div class="sec" data-mode="intro" id="introTools">
+      <h2>最初に（導入・あらすじ）</h2>
+      <label class="fld">見出し（作品名など）</label>
+      <input type="text" id="introTitleInput" placeholder="例）〇〇という漫画について">
+      <label class="fld">本文（あらすじ・前提など）</label>
+      <textarea id="introBodyInput" class="tall" placeholder="あらすじや、語る前の前提・導入をここに。改行はそのまま反映されます。"></textarea>
+    </div>
+
+    <!-- テーマのみ -->
+    <div class="sec" data-mode="topic" id="topicSingleSec">
+      <h2>テーマ（単発入力）</h2>
+      <input type="text" id="topicInput" placeholder="例）〇〇が尊すぎる">
+      <button class="btn sm" id="addCurrentPreset" style="margin-top:8px;">＋ 今のテーマを定型に登録</button>
+    </div>
+    <div class="sec" data-mode="topic" id="bulkSec">
+      <h2>定型の一括登録</h2>
+      <textarea id="bulkInput" placeholder="1行に1テーマ。複数行をまとめて貼り付け。"></textarea>
+      <label class="check"><input type="checkbox" id="bulkClear">全消去してから登録</label>
+      <button class="btn accent" id="bulkRegister">テーマを登録</button>
+      <div class="row"><button class="btn" id="loadTxtBtn">テキストファイルを読み込む</button></div>
+      <input type="file" id="txtFile" accept=".txt,text/plain" hidden>
+    </div>
+    <div class="sec" data-mode="topic" id="presetSec">
+      <h2>定型リスト（クリックで表示）</h2>
+      <div class="hint" style="margin-bottom:0;">右の「済」でトーク済みマーク。ステージ下部のリールにも反映されます。</div>
+      <div id="presetList"></div>
+    </div>
+
+    <!-- メモ -->
+    <div class="sec" data-mode="memo" id="memoTools">
+      <h2>メモ（付箋）</h2>
+      <button class="btn accent" id="addMemo">＋ 付箋を追加</button>
+      <label class="fld">追加する色</label>
+      <div class="palette" id="memoPalette"></div>
+      <div class="hint" style="margin-top:8px;">ダブルクリックで編集（Enterで改行・外クリックで確定）。右下をドラッグでサイズ変更。</div>
+    </div>
+
+    <!-- 関係図 -->
+    <div class="sec" data-mode="relation" id="relationTools">
+      <h2>関係図</h2>
+      <button class="btn accent" id="addNode">＋ カードを追加</button>
+      <button class="btn" id="arrowToggle">矢印を引く：OFF</button>
+      <div class="hint" style="margin:8px 0 0;">ON中：起点→終点の順にカードをクリックで矢印。A→BとB→Aは別々に引け、自動で湾曲して重なりません。</div>
+      <label class="fld" style="margin-top:8px;">カードの色（選択中のカード／新規）</label>
+      <div class="palette" id="nodePalette"></div>
+      <label class="fld">矢印の色（選択中の矢印／新規）</label>
+      <div class="palette" id="edgePalette"></div>
+      <div class="hint" style="margin-top:6px;">カードや矢印ラベルをクリックで選択 → 上の色を適用。ダブルクリックで文字編集。カード右下をドラッグでサイズ変更。</div>
+    </div>
+
+    <!-- ランキング -->
+    <div class="sec" data-mode="ranking" id="rankingTools">
+      <h2>ランキング</h2>
+      <div class="row">
+        <button class="btn sm" id="axes2">2軸</button>
+        <button class="btn sm" id="axes4">4軸</button>
+      </div>
+      <div class="axinputs">
+        <label class="fld">上ラベル</label><input type="text" id="axTop">
+        <label class="fld">下ラベル</label><input type="text" id="axBottom">
+        <div id="lrLabels">
+          <label class="fld">左ラベル</label><input type="text" id="axLeft">
+          <label class="fld">右ラベル</label><input type="text" id="axRight">
+        </div>
+      </div>
+      <label class="fld" style="margin-top:10px;">項目を追加</label>
+      <div class="row">
+        <input type="text" id="rankItemInput" placeholder="項目名">
+        <button class="btn sm accent" id="addRankItem" style="white-space:nowrap;">追加</button>
+      </div>
+    </div>
+
+    <!-- 共通：背景色 -->
+    <div class="sec" id="bgSec">
+      <h2>ステージ背景色</h2>
+      <div class="colorrow"><span>中心</span><input type="color" id="bgCenter"></div>
+      <div class="colorrow"><span>外側</span><input type="color" id="bgEdge"></div>
+      <button class="btn sm" id="bgReset" style="margin-top:8px;">既定に戻す</button>
+    </div>
+
+    <!-- 共通：保存/読込 -->
+    <div class="sec" id="saveSec">
+      <h2>保存 / 読込</h2>
+      <button class="btn" id="saveJson">JSONで保存</button>
+      <button class="btn" id="loadJsonBtn">JSONを読み込む</button>
+      <input type="file" id="jsonFile" accept=".json,application/json" hidden>
+      <div class="hint" style="margin-top:8px;">自動でローカル保存され、リロードで復元します。</div>
+    </div>
+  </aside>
+
+  <!-- 右：ステージ -->
+  <main id="stage">
+    <div id="introLayer">
+      <div id="introBox">
+        <div id="introTitle"></div>
+        <div id="introBody"></div>
+      </div>
+    </div>
+
+    <div id="topicCenter">
+      <div class="t" id="topicCenterText"></div>
+      <div id="doneStamp">済</div>
+    </div>
+    <div id="reel">
+      <div id="reelTop">
+        <span id="reelCount">0 / 0</span>
+        <span class="spc"></span>
+        <button id="reelToggle" title="テーマ一覧を隠す">◀ 隠す</button>
+      </div>
+      <div id="reelNav">
+        <button class="reelArrow" id="reelPrev" title="前のテーマ">‹</button>
+        <button class="reelArrow" id="reelNext" title="次のテーマ">›</button>
+        <button class="reelDone" id="reelDoneBtn">済にする</button>
+      </div>
+      <div id="reelStrip"></div>
+    </div>
+    <button id="reelShow" title="テーマ一覧を表示">テーマ一覧 ▶</button>
+
+    <div id="topicBar"><div class="t" id="topicBarText"></div></div>
+    <div id="plane">
+      <div class="layer" id="memoLayer"></div>
+      <div class="layer" id="relationLayer">
+        <svg id="relSvg">
+          <defs>
+            <marker id="arrowHead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/>
+            </marker>
+          </defs>
+        </svg>
+      </div>
+      <div class="layer" id="rankingLayer">
+        <svg id="axisSvg"></svg>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+"use strict";
+
+/* ===================== 定数 ===================== */
+const STORAGE_KEY = "talkboard.v2";
+const MEMO_COLORS = ["#fff3a0","#ffd0a0","#c9f0a0","#a0e0ff","#e7c0ff","#ffc0d0"];
+const NODE_COLORS = ["#fff7e8","#ffe1e1","#e1f0ff","#e6ffe1","#f0e1ff","#fff3bf"];
+const EDGE_COLORS = ["#ffd98a","#ff8a8a","#8ac7ff","#9be38a","#d79bff","#ffffff"];
+const BG_DEFAULT = { center:"#1c2740", edge:"#05070d" };
+const FS_BASE = 21;
+
+const defaultState = () => ({
+  intro: { title:"", body:"" },
+  topic: "",
+  topicFs: 0,
+  presets: [
+    "〇〇（キャラ）について","〇〇が尊すぎる","〇〇が××すぎる",
+    "神回はどこか","最強キャラ議論","好きなシーン TOP5","初見の感想"
+  ].map(t=>({text:t,done:false})),
+  reelIndex: 0,
+  reelHidden: false,
+  mode: "intro",
+  bg: { ...BG_DEFAULT },
+  memo: [],
+  relation: { nodes: [], edges: [] },
+  ranking: { axes:2, labels:{ top:"好き", bottom:"苦手", left:"弱い", right:"強い" }, items:[] }
+});
+
+let state = defaultState();
+let memoColor = MEMO_COLORS[0];
+let relDefaultNode = NODE_COLORS[0];
+let relDefaultEdge = EDGE_COLORS[0];
+let arrowMode = false;
+let arrowFrom = null;            // 矢印の起点ノードid
+let selected = null;             // {type:'node'|'edge', id} 関係図の選択
+
+const uid = () => "id" + Math.random().toString(36).slice(2,9) + (performance.now()|0).toString(36);
+
+/* ===================== 永続化 ===================== */
+function save(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+function normPresets(arr){
+  return (Array.isArray(arr)?arr:[]).map(p=> typeof p==="string"
+    ? {text:p,done:false}
+    : {text:String(p&&p.text||""),done:!!(p&&p.done)} ).filter(p=>p.text.length>0);
+}
+function mergeLoaded(obj){
+  const d = defaultState();
+  state = Object.assign(d, obj);
+  state.intro = Object.assign({title:"",body:""}, obj.intro||{});
+  state.presets = obj.presets ? normPresets(obj.presets) : d.presets;
+  state.reelIndex = Number.isInteger(obj.reelIndex) ? obj.reelIndex : 0;
+  state.reelHidden = !!obj.reelHidden;
+  state.bg = Object.assign({...BG_DEFAULT}, obj.bg||{});
+  state.relation = Object.assign({nodes:[],edges:[]}, obj.relation||{});
+  state.ranking = Object.assign(defaultState().ranking, obj.ranking||{});
+  state.ranking.labels = Object.assign(defaultState().ranking.labels, (obj.ranking&&obj.ranking.labels)||{});
+}
+function load(){
+  try{ const raw=localStorage.getItem(STORAGE_KEY); if(raw) mergeLoaded(JSON.parse(raw)); }
+  catch(e){ console.warn("load failed",e); }
+}
+
+/* ===================== ユーティリティ ===================== */
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function highlightTopic(s){
+  if(!s) return '<span class="placeholder">（テーマ未設定）</span>';
+  return esc(s).replace(/〇〇|○○|××/g, m=>`<span class="accent">${m}</span>`);
+}
+function remove(arr,id){ const i=arr.findIndex(o=>o.id===id); if(i>=0) arr.splice(i,1); }
+function planeSize(){ const r=document.getElementById("plane").getBoundingClientRect(); return {w:r.width,h:r.height,left:r.left,top:r.top}; }
+
+/* ===================== レンダリング ===================== */
+function renderIntro(){
+  const t=state.intro.title.trim(), b=state.intro.body.trim();
+  const ti=document.getElementById("introTitle");
+  ti.textContent = t || "（見出し未設定）"; ti.classList.toggle("placeholder", !t);
+  const bd=document.getElementById("introBody");
+  if(b){ bd.textContent = b; bd.classList.remove("placeholder"); }
+  else { bd.textContent = "本文をここに表示します（左パネルで入力）。"; bd.classList.add("placeholder"); }
+}
+function renderTopic(){
+  const html = highlightTopic(state.topic);
+  const tc = document.getElementById("topicCenterText");
+  tc.innerHTML = html;
+  tc.style.fontSize = state.topicFs ? state.topicFs+"px" : "";
+  document.getElementById("topicBarText").innerHTML = html;
+}
+function renderBg(){
+  const {center,edge} = state.bg;
+  document.getElementById("stage").style.background =
+    `radial-gradient(ellipse 75% 65% at 50% 42%, ${center} 0%, ${edge} 100%)`;
+}
+function renderMode(){
+  const m = state.mode;
+  document.querySelectorAll("#modeSwitch .mbtn").forEach(b=>b.classList.toggle("on", b.dataset.mode===m));
+  // 左パネル：現在モードのセクションのみ表示＆強調（先頭に並ぶようDOM順を利用）
+  document.querySelectorAll("#panel .sec").forEach(sec=>{
+    const dm = sec.dataset.mode;
+    const show = !dm || dm===m;
+    sec.style.display = show ? "" : "none";
+    sec.classList.toggle("activeMode", !!dm && dm===m);
+  });
+  // ステージ
+  const onPlane = (m==="memo"||m==="relation"||m==="ranking");
+  document.getElementById("introLayer").style.display = m==="intro" ? "flex":"none";
+  document.getElementById("topicCenter").style.display = m==="topic" ? "flex":"none";
+  updateReelVisibility();
+  document.getElementById("topicBar").style.display = onPlane ? "flex":"none";
+  document.getElementById("plane").style.display = onPlane ? "block":"none";
+  document.getElementById("memoLayer").classList.toggle("hidden", m!=="memo");
+  document.getElementById("relationLayer").classList.toggle("hidden", m!=="relation");
+  document.getElementById("rankingLayer").classList.toggle("hidden", m!=="ranking");
+}
+function renderPresets(){
+  const wrap = document.getElementById("presetList");
+  wrap.innerHTML = "";
+  if(state.presets.length===0){ wrap.innerHTML='<div class="empty">定型はまだありません。</div>'; return; }
+  state.presets.forEach((p,idx)=>{
+    const row = document.createElement("div"); row.className="preset"+(p.done?" done":"");
+    const t = document.createElement("div"); t.className="ptxt"; t.textContent=p.text; t.title="クリックで表示";
+    t.addEventListener("click", ()=>setTopicByIndex(idx));
+    const dn = document.createElement("button"); dn.className="pdone"+(p.done?" on":""); dn.textContent=p.done?"済":"未"; dn.title="トーク済みの切替";
+    dn.addEventListener("click",(e)=>{ e.stopPropagation(); p.done=!p.done; save(); renderPresets(); renderReel(); });
+    const x = document.createElement("button"); x.className="del"; x.textContent="×"; x.title="削除";
+    x.addEventListener("click",(e)=>{
+      e.stopPropagation(); state.presets.splice(idx,1);
+      if(state.reelIndex>=state.presets.length) state.reelIndex=Math.max(0,state.presets.length-1);
+      save(); renderPresets(); renderReel();
+    });
+    row.append(t,dn,x); wrap.appendChild(row);
+  });
+}
+
+/* ----- テーマのリール ----- */
+function setTopicByIndex(i){
+  if(i<0||i>=state.presets.length) return;
+  state.reelIndex=i;
+  state.topic=state.presets[i].text;
+  document.getElementById("topicInput").value = state.topic;
+  save(); renderTopic(); renderReel();
+}
+function reelGo(delta){
+  const n=state.presets.length; if(n===0) return;
+  let i=(state.reelIndex+delta)%n; if(i<0) i+=n;
+  setTopicByIndex(i);
+}
+function toggleCurrentDone(){
+  const p=state.presets[state.reelIndex]; if(!p) return;
+  p.done=!p.done; save(); renderPresets(); renderReel();
+}
+function updateReelVisibility(){
+  const onTopic = state.mode==="topic";
+  document.getElementById("reel").style.display = (onTopic && !state.reelHidden) ? "flex":"none";
+  document.getElementById("reelShow").style.display = (onTopic && state.reelHidden) ? "block":"none";
+}
+function setReelHidden(h){ state.reelHidden=h; save(); updateReelVisibility(); }
+function renderReel(){
+  const strip=document.getElementById("reelStrip"); strip.innerHTML="";
+  const n=state.presets.length;
+  if(state.reelIndex>=n) state.reelIndex=Math.max(0,n-1);
+  state.presets.forEach((p,i)=>{
+    const it=document.createElement("div");
+    it.className="reelItem"+(i===state.reelIndex?" cur":"")+(p.done?" done":"");
+    it.textContent=p.text;
+    it.addEventListener("click",()=>setTopicByIndex(i));
+    strip.appendChild(it);
+  });
+  const cur=strip.querySelector(".reelItem.cur"); if(cur) cur.scrollIntoView({block:"nearest",inline:"nearest"});
+  document.getElementById("reelCount").textContent = n ? (state.reelIndex+1)+" / "+n : "0 / 0";
+  const curP = state.presets[state.reelIndex];
+  const doneBtn=document.getElementById("reelDoneBtn");
+  const isDone = !!(curP && curP.done);
+  doneBtn.classList.toggle("on", isDone);
+  doneBtn.textContent = isDone ? "済を外す" : "済にする";
+  doneBtn.style.visibility = n ? "visible":"hidden";
+  document.getElementById("doneStamp").style.display = isDone ? "block":"none";
+}
+
+/* ----- メモ ----- */
+function renderMemo(){
+  const layer = document.getElementById("memoLayer"); layer.innerHTML="";
+  state.memo.forEach(chip=>{
+    layer.appendChild(buildChip(chip,"chip",{
+      bg: chip.color, resizable:true, multiline:true,
+      onDelete: ()=>{ remove(state.memo,chip.id); save(); renderMemo(); },
+      onEdit: (txt)=>{ chip.text=txt; save(); renderMemo(); }
+    }));
+  });
+}
+
+/* ----- 関係図 ----- */
+let nodeBoxes = {}; // id -> {cx,cy,hw,hh} （px, plane基準）
+
+function renderRelation(){
+  const layer = document.getElementById("relationLayer");
+  layer.querySelectorAll(".chip,.edgeLabel").forEach(el=>el.remove());
+  layer.classList.toggle("relMode-on", arrowMode);
+
+  state.relation.nodes.forEach(node=>{
+    const el = buildChip(node,"chip node",{
+      bg: node.color, resizable:true,
+      onDelete: ()=>{
+        remove(state.relation.nodes,node.id);
+        state.relation.edges = state.relation.edges.filter(e=>e.from!==node.id && e.to!==node.id);
+        if(arrowFrom===node.id) arrowFrom=null;
+        if(selected&&selected.type==="node"&&selected.id===node.id) selected=null;
+        save(); renderRelation();
+      },
+      onEdit: (txt)=>{ node.text=txt; save(); renderRelation(); },
+      onMove: ()=>drawEdges(),
+      onClick: ()=>{
+        if(arrowMode){ handleArrowClick(node); }
+        else { selected = {type:"node",id:node.id}; syncRelPalette(); renderRelation(); }
+      }
+    });
+    if(arrowFrom===node.id) el.classList.add("arrowfrom");
+    if(selected&&selected.type==="node"&&selected.id===node.id) el.classList.add("sel");
+    layer.appendChild(el);
+  });
+  // ノードの実寸を測ってから矢印を描く
+  measureNodes();
+  drawEdges();
+}
+function measureNodes(){
+  nodeBoxes = {};
+  const {w,h} = planeSize();
+  document.querySelectorAll("#relationLayer .chip.node").forEach(el=>{
+    const id = el.dataset.id;
+    const node = state.relation.nodes.find(n=>n.id===id);
+    if(!node) return;
+    nodeBoxes[id] = { cx:node.x/100*w, cy:node.y/100*h, hw:el.offsetWidth/2, hh:el.offsetHeight/2 };
+  });
+}
+function handleArrowClick(node){
+  if(arrowFrom===null){ arrowFrom=node.id; renderRelation(); }
+  else if(arrowFrom===node.id){ arrowFrom=null; renderRelation(); }
+  else{
+    state.relation.edges.push({ id:uid(), from:arrowFrom, to:node.id, label:"関係", color:relDefaultEdge });
+    arrowFrom=null; save(); renderRelation();
+  }
+}
+function anchorOnBox(box, towardX, towardY, pad){
+  let dx=towardX-box.cx, dy=towardY-box.cy;
+  if(dx===0&&dy===0) return {x:box.cx,y:box.cy};
+  const scale = 1/Math.max(Math.abs(dx)/(box.hw+pad), Math.abs(dy)/(box.hh+pad));
+  return { x:box.cx+dx*scale, y:box.cy+dy*scale };
+}
+function drawEdges(){
+  const layer = document.getElementById("relationLayer");
+  const svg = document.getElementById("relSvg");
+  svg.querySelectorAll("path.edge").forEach(p=>p.remove());
+  layer.querySelectorAll(".edgeLabel").forEach(l=>l.remove());
+  const {w,h} = planeSize();
+
+  const edges = state.relation.edges;
+  edges.forEach((edge)=>{
+    const a = nodeBoxes[edge.from], b = nodeBoxes[edge.to];
+    if(!a||!b) return;
+    const reverseExists = edges.some(e=>e.from===edge.to && e.to===edge.from);
+    // 同方向の重複本数のうち何本目か（平行オフセット用）
+    const sameDir = edges.filter(e=>e.from===edge.from && e.to===edge.to);
+    const dupIdx = sameDir.indexOf(edge);
+    const dupCount = sameDir.length;
+
+    const start = anchorOnBox(a, b.cx, b.cy, 2);
+    const end   = anchorOnBox(b, a.cx, a.cy, 9);
+    const mx=(start.x+end.x)/2, my=(start.y+end.y)/2;
+    let dx=end.x-start.x, dy=end.y-start.y; const len=Math.hypot(dx,dy)||1;
+    const px=dy/len, py=-dx/len; // 進行方向の右向き法線
+    // 双方向は片側へ、重複本は等間隔に振る
+    let bend = 0;
+    if(reverseExists) bend += 26;
+    if(dupCount>1) bend += (dupIdx-(dupCount-1)/2)*30;
+    const cxp = mx + px*bend*2, cyp = my + py*bend*2;
+
+    const path = document.createElementNS("http://www.w3.org/2000/svg","path");
+    path.setAttribute("class","edge");
+    path.setAttribute("d", `M${start.x},${start.y} Q${cxp},${cyp} ${end.x},${end.y}`);
+    path.setAttribute("fill","none");
+    path.setAttribute("stroke", edge.color||relDefaultEdge);
+    path.setAttribute("stroke-width", (selected&&selected.type==="edge"&&selected.id===edge.id)?5:3);
+    path.setAttribute("stroke-linecap","round");
+    path.setAttribute("marker-end","url(#arrowHead)");
+    svg.appendChild(path);
+
+    // ラベル（曲線の中点 = 中点 + 法線*bend）
+    const lx = mx + px*bend, ly = my + py*bend;
+    const lab = document.createElement("div");
+    lab.className = "edgeLabel" + ((selected&&selected.type==="edge"&&selected.id===edge.id)?" sel":"");
+    lab.style.left = (lx/w*100)+"%"; lab.style.top = (ly/h*100)+"%";
+    lab.style.borderColor = edge.color||relDefaultEdge;
+    lab.style.color = edge.color||relDefaultEdge;
+    const span = document.createElement("span"); span.textContent = edge.label;
+    const x = document.createElement("span"); x.className="x"; x.textContent="×"; x.title="削除";
+    x.addEventListener("click",(ev)=>{ ev.stopPropagation(); remove(edges,edge.id); if(selected&&selected.id===edge.id) selected=null; save(); drawEdges(); });
+    lab.append(span,x);
+    lab.addEventListener("click",(ev)=>{
+      if(ev.target===x) return;
+      doTap(lab, {
+        onClick: ()=>{ selected={type:"edge",id:edge.id}; syncRelPalette(); renderRelation(); },
+        onDbl: ()=>{ editInline(lab, edge.label, (txt)=>{ edge.label=txt||"関係"; save(); drawEdges(); }, false); }
+      });
+    });
+    layer.appendChild(lab);
+  });
+}
+
+/* ----- ランキング ----- */
+function renderRanking(){
+  const layer = document.getElementById("rankingLayer");
+  layer.querySelectorAll(".chip,.axLabel").forEach(el=>el.remove());
+  drawAxes();
+  const L = state.ranking.labels, four = state.ranking.axes===4;
+  addAxLabel(layer,50,5,L.top); addAxLabel(layer,50,95,L.bottom);
+  if(four){ addAxLabel(layer,5,50,L.left); addAxLabel(layer,95,50,L.right); }
+  state.ranking.items.forEach(item=>{
+    layer.appendChild(buildChip(item,"chip item",{
+      onDelete: ()=>{ remove(state.ranking.items,item.id); save(); renderRanking(); },
+      onEdit: (txt)=>{ item.text=txt; save(); renderRanking(); }
+    }));
+  });
+}
+function addAxLabel(layer,x,y,text){
+  const d=document.createElement("div"); d.className="axLabel"; d.style.left=x+"%"; d.style.top=y+"%"; d.textContent=text; layer.appendChild(d);
+}
+function drawAxes(){
+  const svg=document.getElementById("axisSvg"); svg.innerHTML="";
+  const four=state.ranking.axes===4;
+  const mk=(x1,y1,x2,y2)=>{ const l=document.createElementNS("http://www.w3.org/2000/svg","line");
+    l.setAttribute("x1",x1+"%");l.setAttribute("y1",y1+"%");l.setAttribute("x2",x2+"%");l.setAttribute("y2",y2+"%");svg.appendChild(l); };
+  mk(50,8,50,92); if(four) mk(8,50,92,50);
+}
+
+/* ===================== チップ生成 ===================== */
+function buildChip(data, cls, opts){
+  const el = document.createElement("div");
+  el.className = cls; el.dataset.id = data.id;
+  el.style.left = data.x+"%"; el.style.top = data.y+"%";
+  if(opts.bg) el.style.background = opts.bg;
+  if(data.fs) el.style.fontSize = data.fs+"px";
+  const txt = document.createElement("span"); txt.textContent = data.text; el.appendChild(txt);
+  const x = document.createElement("span"); x.className="x"; x.textContent="×"; x.title="削除";
+  x.addEventListener("pointerdown",e=>e.stopPropagation());
+  x.addEventListener("click",e=>{ e.stopPropagation(); opts.onDelete(); });
+  el.appendChild(x);
+  if(opts.resizable){
+    const rz = document.createElement("span"); rz.className="rsz"; rz.title="ドラッグでサイズ変更";
+    attachResize(rz, el, data, opts);
+    el.appendChild(rz);
+  }
+  // マウスホイールで文字サイズ調整
+  el.addEventListener("wheel",(e)=>{
+    if(el.getAttribute("contenteditable")==="true") return;
+    e.preventDefault();
+    const fs=Math.max(12, Math.min(110, (data.fs||FS_BASE) + (e.deltaY<0?2:-2)));
+    data.fs=fs; el.style.fontSize=fs+"px";
+    if(opts.onMove){ const id=el.dataset.id; if(nodeBoxes[id]){ nodeBoxes[id].hw=el.offsetWidth/2; nodeBoxes[id].hh=el.offsetHeight/2; } opts.onMove(); }
+    save();
+  },{passive:false});
+  makeDraggable(el, data, {
+    onMove: opts.onMove,
+    onClick: opts.onClick,
+    onDbl: ()=>{ if(arrowMode) return; editInline(el, data.text, (val)=>{ if(opts.onEdit) opts.onEdit(val); }, !!opts.multiline); }
+  });
+  return el;
+}
+function editInline(el, current, commit, multiline){
+  el.setAttribute("contenteditable","true");
+  el.classList.add("editing");
+  el.textContent = current; el.focus();
+  const r=document.createRange(); r.selectNodeContents(el);
+  const sel=window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  let done=false;
+  const finish=(cancel)=>{
+    if(done) return; done=true;
+    el.removeEventListener("blur",onBlur); el.removeEventListener("keydown",onKey);
+    el.removeAttribute("contenteditable"); el.classList.remove("editing");
+    const val = (multiline ? el.innerText : el.textContent).replace(/ /g," ");
+    commit(cancel ? current : val.trim());
+  };
+  const onBlur=()=>finish(false);
+  const onKey=(ev)=>{
+    if(ev.key==="Escape"){ ev.preventDefault(); finish(true); }
+    else if(ev.key==="Enter"){
+      if(multiline){ if(ev.ctrlKey||ev.metaKey){ ev.preventDefault(); finish(false); } /* それ以外は改行 */ }
+      else { ev.preventDefault(); finish(false); }
+    }
+  };
+  el.addEventListener("blur",onBlur); el.addEventListener("keydown",onKey);
+}
+
+/* ----- ダブルクリック検出（再描画でelが作り直されても効くよう単クリックを遅延） ----- */
+let tapEl=null, tapAt=0, tapTimer=null;
+function doTap(el, opts){
+  const now=performance.now();
+  if(tapEl===el && now-tapAt<320){
+    if(tapTimer){ clearTimeout(tapTimer); tapTimer=null; }
+    tapEl=null;
+    if(opts.onDbl) opts.onDbl();
+  } else {
+    tapEl=el; tapAt=now;
+    if(tapTimer) clearTimeout(tapTimer);
+    tapTimer=setTimeout(()=>{ tapTimer=null; tapEl=null; if(opts.onClick) opts.onClick(); }, 280);
+  }
+}
+
+function attachResize(handle, el, data, opts){
+  let sx,sy,sfs,resizing=false,pid;
+  handle.addEventListener("pointerdown",(e)=>{
+    e.stopPropagation(); e.preventDefault();
+    resizing=true; pid=e.pointerId; sx=e.clientX; sy=e.clientY; sfs=data.fs||FS_BASE;
+    try{ handle.setPointerCapture(pid); }catch(_){}
+  });
+  handle.addEventListener("pointermove",(e)=>{
+    if(!resizing) return;
+    const d=((e.clientX-sx)+(e.clientY-sy))/2;
+    const fs=Math.max(12, Math.min(110, Math.round(sfs + d*0.25)));
+    data.fs=fs; el.style.fontSize=fs+"px";
+    if(opts.onMove){
+      const id=el.dataset.id;
+      if(nodeBoxes[id]){ nodeBoxes[id].hw=el.offsetWidth/2; nodeBoxes[id].hh=el.offsetHeight/2; }
+      opts.onMove();
+    }
+  });
+  handle.addEventListener("pointerup",(e)=>{
+    if(!resizing) return; resizing=false;
+    try{ handle.releasePointerCapture(pid); }catch(_){}
+    save();
+  });
+}
+function makeDraggable(el, data, opts){
+  let startX,startY,moved,dragging,pid;
+  el.addEventListener("pointerdown",(e)=>{
+    if(el.getAttribute("contenteditable")==="true") return;
+    const t=e.target;
+    if(t.classList.contains("x")||t.classList.contains("rsz")) return;
+    if(e.button!==0) return;
+    startX=e.clientX; startY=e.clientY; moved=false; dragging=true; pid=e.pointerId;
+    el.setPointerCapture(pid); e.preventDefault();
+  });
+  el.addEventListener("pointermove",(e)=>{
+    if(!dragging) return;
+    if(!moved && Math.hypot(e.clientX-startX,e.clientY-startY)<4) return;
+    moved=true; el.classList.add("dragging");
+    const {w,h,left,top}=planeSize();
+    let nx=(e.clientX-left)/w*100, ny=(e.clientY-top)/h*100;
+    nx=Math.max(0,Math.min(100,nx)); ny=Math.max(0,Math.min(100,ny));
+    data.x=nx; data.y=ny; el.style.left=nx+"%"; el.style.top=ny+"%";
+    if(opts.onMove){ const id=el.dataset.id; if(nodeBoxes[id]){ nodeBoxes[id].cx=nx/100*w; nodeBoxes[id].cy=ny/100*h; } opts.onMove(); }
+  });
+  el.addEventListener("pointerup",(e)=>{
+    if(!dragging) return; dragging=false;
+    try{ el.releasePointerCapture(pid); }catch(_){}
+    el.classList.remove("dragging");
+    if(moved) save();
+    else doTap(el, opts);
+  });
+}
+
+/* ===================== アクション ===================== */
+function setTopic(t){ state.topic=t; save(); renderTopic(); }
+function bulkRegister(){
+  const ta=document.getElementById("bulkInput");
+  const lines = ta.value.split(/\r?\n/).map(s=>s.trim()).filter(s=>s.length>0);
+  if(document.getElementById("bulkClear").checked) state.presets=[];
+  const seen=new Set(state.presets.map(p=>p.text));
+  lines.forEach(l=>{ if(!seen.has(l)){ state.presets.push({text:l,done:false}); seen.add(l);} });
+  save(); renderPresets(); renderReel(); ta.value=""; document.getElementById("bulkClear").checked=false;
+}
+function addMemo(){ state.memo.push({id:uid(),x:50,y:45,text:"ダブルクリックで編集",color:memoColor,fs:FS_BASE}); save(); renderMemo(); }
+function addNode(){ state.relation.nodes.push({id:uid(),x:50,y:45,text:"カード",color:relDefaultNode,fs:FS_BASE}); save(); renderRelation(); }
+function addRankItem(){
+  const inp=document.getElementById("rankItemInput"); const t=inp.value.trim(); if(!t) return;
+  state.ranking.items.push({id:uid(),x:50,y:50,text:t,color:""}); inp.value=""; save(); renderRanking();
+}
+function downloadJson(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="talk-board.json"; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function importJson(file){
+  const fr=new FileReader();
+  fr.onload=()=>{ try{ mergeLoaded(JSON.parse(fr.result)); arrowMode=false; arrowFrom=null; selected=null; save(); syncInputs(); renderAll(); }
+    catch(e){ alert("JSONの読み込みに失敗しました: "+e.message); } };
+  fr.readAsText(file);
+}
+
+/* ===================== UI同期 ===================== */
+function syncInputs(){
+  document.getElementById("introTitleInput").value = state.intro.title;
+  document.getElementById("introBodyInput").value = state.intro.body;
+  document.getElementById("topicInput").value = state.topic;
+  const L=state.ranking.labels;
+  document.getElementById("axTop").value=L.top; document.getElementById("axBottom").value=L.bottom;
+  document.getElementById("axLeft").value=L.left; document.getElementById("axRight").value=L.right;
+  document.getElementById("lrLabels").style.display = state.ranking.axes===4 ? "block":"none";
+  document.getElementById("axes2").classList.toggle("accent", state.ranking.axes===2);
+  document.getElementById("axes4").classList.toggle("accent", state.ranking.axes===4);
+  document.getElementById("arrowToggle").textContent = "矢印を引く："+(arrowMode?"ON":"OFF");
+  document.getElementById("arrowToggle").classList.toggle("accent", arrowMode);
+  document.getElementById("bgCenter").value = state.bg.center;
+  document.getElementById("bgEdge").value = state.bg.edge;
+  syncRelPalette();
+}
+function syncRelPalette(){
+  // 選択中の要素の色をパレットのハイライトに反映
+  const nodeSel = (selected&&selected.type==="node") ? state.relation.nodes.find(n=>n.id===selected.id) : null;
+  const edgeSel = (selected&&selected.type==="edge") ? state.relation.edges.find(e=>e.id===selected.id) : null;
+  const nodeColor = nodeSel ? nodeSel.color : relDefaultNode;
+  const edgeColor = edgeSel ? edgeSel.color : relDefaultEdge;
+  document.querySelectorAll("#nodePalette .swatch").forEach(s=>s.classList.toggle("on", s.dataset.c===nodeColor));
+  document.querySelectorAll("#edgePalette .swatch").forEach(s=>s.classList.toggle("on", s.dataset.c===edgeColor));
+}
+function buildPalette(containerId, colors, onPick){
+  const wrap=document.getElementById(containerId); wrap.innerHTML="";
+  colors.forEach(c=>{
+    const s=document.createElement("div"); s.className="swatch"; s.dataset.c=c; s.style.background=c;
+    s.addEventListener("click",()=>onPick(c));
+    wrap.appendChild(s);
+  });
+}
+function renderAll(){ renderBg(); renderIntro(); renderTopic(); renderMode(); renderPresets(); renderReel(); renderMemo(); renderRelation(); renderRanking(); }
+
+/* ===================== 初期化 ===================== */
+function init(){
+  load();
+
+  document.getElementById("modeSwitch").addEventListener("click",(e)=>{
+    const b=e.target.closest("[data-mode]"); if(!b) return;
+    state.mode=b.dataset.mode; save(); renderMode();
+  });
+
+  // 最初に（導入）
+  document.getElementById("introTitleInput").addEventListener("input",(e)=>{ state.intro.title=e.target.value; save(); renderIntro(); });
+  document.getElementById("introBodyInput").addEventListener("input",(e)=>{ state.intro.body=e.target.value; save(); renderIntro(); });
+
+  // テーマ
+  const topicInput=document.getElementById("topicInput");
+  topicInput.addEventListener("input",(e)=>{
+    state.topic=e.target.value;
+    const i=state.presets.findIndex(p=>p.text===state.topic);
+    if(i>=0) state.reelIndex=i;
+    save(); renderTopic(); renderReel();
+  });
+  document.getElementById("addCurrentPreset").addEventListener("click",()=>{
+    const t=state.topic.trim(); if(t&&!state.presets.some(p=>p.text===t)){ state.presets.push({text:t,done:false}); save(); renderPresets(); renderReel(); }
+  });
+
+  // テーマのみステージ：マウスホイールで文字サイズ調整
+  document.getElementById("topicCenter").addEventListener("wheel",(e)=>{
+    e.preventDefault();
+    const cur = state.topicFs || parseFloat(getComputedStyle(document.getElementById("topicCenterText")).fontSize) || 60;
+    const fs = Math.max(20, Math.min(220, Math.round(cur + (e.deltaY<0?4:-4))));
+    state.topicFs = fs; save(); renderTopic();
+  },{passive:false});
+
+  document.getElementById("bulkRegister").addEventListener("click",bulkRegister);
+  document.getElementById("loadTxtBtn").addEventListener("click",()=>document.getElementById("txtFile").click());
+  document.getElementById("txtFile").addEventListener("change",(e)=>{
+    const f=e.target.files[0]; if(!f) return;
+    const fr=new FileReader(); fr.onload=()=>{ document.getElementById("bulkInput").value=fr.result; }; fr.readAsText(f); e.target.value="";
+  });
+
+  // リール操作
+  document.getElementById("reelPrev").addEventListener("click",()=>reelGo(-1));
+  document.getElementById("reelNext").addEventListener("click",()=>reelGo(1));
+  document.getElementById("reelDoneBtn").addEventListener("click",toggleCurrentDone);
+  document.getElementById("reelToggle").addEventListener("click",()=>setReelHidden(true));
+  document.getElementById("reelShow").addEventListener("click",()=>setReelHidden(false));
+
+  // 背景色
+  document.getElementById("bgCenter").addEventListener("input",(e)=>{ state.bg.center=e.target.value; save(); renderBg(); });
+  document.getElementById("bgEdge").addEventListener("input",(e)=>{ state.bg.edge=e.target.value; save(); renderBg(); });
+  document.getElementById("bgReset").addEventListener("click",()=>{ state.bg={...BG_DEFAULT}; save(); syncInputs(); renderBg(); });
+
+  // メモ
+  document.getElementById("addMemo").addEventListener("click",addMemo);
+  buildPalette("memoPalette", MEMO_COLORS, (c)=>{
+    memoColor=c; document.querySelectorAll("#memoPalette .swatch").forEach(s=>s.classList.toggle("on",s.dataset.c===c));
+  });
+  document.querySelector("#memoPalette .swatch").classList.add("on");
+
+  // 関係図
+  document.getElementById("addNode").addEventListener("click",addNode);
+  document.getElementById("arrowToggle").addEventListener("click",()=>{ arrowMode=!arrowMode; arrowFrom=null; syncInputs(); renderRelation(); });
+  buildPalette("nodePalette", NODE_COLORS, (c)=>{
+    if(selected&&selected.type==="node"){ const n=state.relation.nodes.find(x=>x.id===selected.id); if(n){ n.color=c; save(); renderRelation(); } }
+    else { relDefaultNode=c; }
+    syncRelPalette();
+  });
+  buildPalette("edgePalette", EDGE_COLORS, (c)=>{
+    if(selected&&selected.type==="edge"){ const ed=state.relation.edges.find(x=>x.id===selected.id); if(ed){ ed.color=c; save(); drawEdges(); } }
+    else { relDefaultEdge=c; }
+    syncRelPalette();
+  });
+
+  // ランキング
+  document.getElementById("axes2").addEventListener("click",()=>{ state.ranking.axes=2; save(); syncInputs(); renderRanking(); });
+  document.getElementById("axes4").addEventListener("click",()=>{ state.ranking.axes=4; save(); syncInputs(); renderRanking(); });
+  const bindAx=(id,key)=>document.getElementById(id).addEventListener("input",(e)=>{ state.ranking.labels[key]=e.target.value; save(); renderRanking(); });
+  bindAx("axTop","top"); bindAx("axBottom","bottom"); bindAx("axLeft","left"); bindAx("axRight","right");
+  document.getElementById("addRankItem").addEventListener("click",addRankItem);
+  document.getElementById("rankItemInput").addEventListener("keydown",(e)=>{ if(e.key==="Enter") addRankItem(); });
+
+  // 保存/読込
+  document.getElementById("saveJson").addEventListener("click",downloadJson);
+  document.getElementById("loadJsonBtn").addEventListener("click",()=>document.getElementById("jsonFile").click());
+  document.getElementById("jsonFile").addEventListener("change",(e)=>{ const f=e.target.files[0]; if(f) importJson(f); e.target.value=""; });
+
+  // リサイズで関係図の矢印・ノード位置を再計算
+  window.addEventListener("resize",()=>{ if(state.mode==="relation"){ measureNodes(); drawEdges(); } });
+
+  syncInputs(); renderAll();
+}
+
+if(typeof document!=="undefined" && document.getElementById("appbar")){
+  document.addEventListener("DOMContentLoaded", init);
+  if(document.readyState!=="loading") init();
+}
+
+/* テスト用エクスポート（ブラウザでは無害） */
+if(typeof module!=="undefined" && module.exports){
+  module.exports = { defaultState, highlightTopic, bulkRegisterLogic: (presets,text,clear)=>{
+    const lines=text.split(/\r?\n/).map(s=>s.trim()).filter(s=>s.length>0);
+    let out = clear?[]:presets.slice(); const seen=new Set(out);
+    lines.forEach(l=>{ if(!seen.has(l)){ out.push(l); seen.add(l);} }); return out;
+  }};
+}
+</script>
+</body>
+</html>
